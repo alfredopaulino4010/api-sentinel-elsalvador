@@ -34,7 +34,7 @@ steps:
       - '--cpu=4'
       - '--memory=16Gi'
       - '--no-cpu-throttling'
-      - '--startup-cpu-boost'
+      - '--cpu-boost'
       - '--concurrency=80'
       - '--max-instances=1'
       - '--timeout=900'
