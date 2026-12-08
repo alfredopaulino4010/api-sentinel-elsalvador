@@ -1,0 +1,53 @@
+steps:
+  # 1. Compilar la imagen Docker etiquetada con el SHA del commit y latest
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/api-sentinel-marn:$COMMIT_SHA'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/api-sentinel-marn:latest'
+      - '.'
+
+  # 2. Subir las imágenes a Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/api-sentinel-marn:$COMMIT_SHA'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/api-sentinel-marn:latest'
+
+  # 3. Desplegar automáticamente a Cloud Run con la especificación de producción exacta
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'api-sentinel-marn'
+      - '--image=us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/api-sentinel-marn:$COMMIT_SHA'
+      - '--region=us-central1'
+      - '--platform=managed'
+      - '--execution-environment=gen2'
+      - '--cpu=4'
+      - '--memory=16Gi'
+      - '--no-cpu-throttling'
+      - '--startup-cpu-boost'
+      - '--concurrency=80'
+      - '--max-instances=1'
+      - '--timeout=900'
+      - '--port=8080'
+      - '--set-env-vars=AUDIENCE_URL=https://api-sentinel-marn-710050554249.us-central1.run.app'
+      - '--service-account=710050554249-compute@developer.gserviceaccount.com'
+
+images:
+  - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/api-sentinel-marn:$COMMIT_SHA'
+  - 'us-central1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/api-sentinel-marn:latest'
+
+timeout: '1800s'
+
+options:
+  machineType: 'E2_HIGHCPU_8'
+  logging: CLOUD_LOGGING_ONLY
